@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visual Node Engine - Infinite Canvas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Fixed boundary viewport that captures all interaction events -->
+  <div id="viewport">
+    
+    <!-- Infinite canvas container that gets translated & scaled -->
+    <div id="workspace">
+      <!-- Mega background grid that renders infinitely under nodes -->
+      <div id="grid"></div>
+      
+      <!-- SVG Overlay for connection curves -->
+      <svg class="svg-connections" id="svg-overlay">
+        <!-- Persistent edges group -->
+        <g id="edges-group"></g>
+        <!-- Temporary draft connection wire -->
+        <path id="draft-wire" stroke="rgba(59, 130, 246, 0.6)" stroke-width="3" stroke-dasharray="6 4" fill="none" style="display: none;"/>
+      </svg>
+
+    </div>
+
+    <!-- HUD Overlay for Camera State and Help -->
+    <div class="hud-panel">
+      <h2 class="hud-title">Node Engine HUD</h2>
+      
+      <div class="hud-divider"></div>
+      
+      <div class="hud-stat">
+        <span class="hud-label">Zoom Factor</span>
+        <span id="zoom-val" class="hud-value">1.00x</span>
+      </div>
+      <div class="hud-stat">
+        <span class="hud-label">Pan Translation</span>
+        <span id="pan-val" class="hud-value">0px, 0px</span>
+      </div>
+      
+      <div class="hud-divider"></div>
+      
+      <div class="hud-controls">
+        <div class="add-node-group">
+          <select id="select-node-type" class="hud-select">
+            <option value="Number Generator">Number Generator</option>
+            <option value="Math Add">Math Add</option>
+            <option value="Math Multiply">Math Multiply</option>
+            <option value="Math Subtraction">Math Subtraction</option>
+            <option value="Math Division">Math Division</option>
+            <option value="Display Result">Display Result</option>
+          </select>
+          <button id="btn-add-node" class="hud-btn">Add Node</button>
+        </div>
+        <button id="btn-run" class="hud-btn btn-primary" style="margin-top: 8px;">▶ Run Graph</button>
+        <button id="btn-reset" class="hud-btn" style="margin-top: 8px;">Reset Canvas</button>
+      </div>
+
+      <div class="hud-divider"></div>
+
+      <div class="hud-help">
+        <p><strong>Controls:</strong></p>
+        <p>🖱️ Left-click + Drag to pan.</p>
+        <p>📜 Scroll wheel to zoom to cursor.</p>
+        <p>🔴 Double-click a connection wire to delete it.</p>
+      </div>
+    </div>
+
+    <!-- Container for notification toasts -->
+    <div id="toast-container"></div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
