@@ -60,6 +60,7 @@ const ZOOM_SPEED = 0.1;
 let isPanning = false;
 let isDraggingNode = false;
 let draggedNodeId = null;
+let selectedNodeId = null;
 
 // Dragging Connection Wire State
 const dragWire = {
@@ -353,6 +354,14 @@ function updateConnections() {
 viewport.addEventListener('pointerdown', (e) => {
   if (e.target.closest('.hud-panel')) return;
 
+  // Node Selection Trigger
+  const clickedNode = e.target.closest('.node');
+  if (clickedNode) {
+    selectNode(clickedNode.id);
+  } else {
+    selectNode(null);
+  }
+
   // 1. Check if clicked on an Output Port to pull connection wire
   const portOutput = e.target.closest('.port.output');
   if (portOutput && e.button === 0) {
@@ -634,6 +643,9 @@ function addNode(type) {
  * Delete a node and all of its associated connection wires
  */
 function deleteNode(nodeId) {
+  if (selectedNodeId === nodeId) {
+    selectedNodeId = null;
+  }
   const nodeEl = document.getElementById(nodeId);
   if (nodeEl) nodeEl.remove();
   
@@ -658,6 +670,36 @@ function deleteEdge(edgeId) {
   edges.delete(edgeId);
   showToast('Connection removed', 'info');
 }
+
+/**
+ * Handle Node Selection Highlight
+ */
+function selectNode(nodeId) {
+  if (selectedNodeId) {
+    const prevEl = document.getElementById(selectedNodeId);
+    if (prevEl) prevEl.classList.remove('node-selected');
+  }
+  
+  selectedNodeId = nodeId;
+  
+  if (selectedNodeId) {
+    const nextEl = document.getElementById(selectedNodeId);
+    if (nextEl) nextEl.classList.add('node-selected');
+  }
+}
+
+/**
+ * Keyboard listener for node deletion
+ */
+window.addEventListener('keydown', (e) => {
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selectedNodeId) {
+    const activeEl = document.activeElement;
+    if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable)) {
+      return;
+    }
+    deleteNode(selectedNodeId);
+  }
+});
 
 /**
  * Display premium visual toast notifications
