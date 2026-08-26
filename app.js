@@ -167,6 +167,7 @@ function createNodeDOM(node) {
     inputEl.value = node.properties.value;
     inputEl.addEventListener('input', (e) => {
       node.properties.value = parseFloat(e.target.value) || 0;
+      runGraph();
     });
     
     propRow.appendChild(inputEl);
@@ -293,6 +294,30 @@ function calculateBezierPath(x1, y1, x2, y2) {
 }
 
 /**
+ * Calculate the midpoint of a cubic Bezier curve (t = 0.5)
+ */
+function getBezierMidpoint(x1, y1, x2, y2) {
+  const dx = Math.abs(x2 - x1) * 0.5;
+  const cx1 = x1 + Math.max(50, dx);
+  const cy1 = y1;
+  const cx2 = x2 - Math.max(50, dx);
+  const cy2 = y2;
+
+  const t = 0.5;
+  const mt = 1 - t;
+  
+  const mt3 = mt * mt * mt;      // 0.125
+  const mt2t = 3 * mt * mt * t;  // 0.375
+  const mtt2 = 3 * mt * t * t;  // 0.375
+  const t3 = t * t * t;          // 0.125
+  
+  const mx = mt3 * x1 + mt2t * cx1 + mtt2 * cx2 + t3 * x2;
+  const my = mt3 * y1 + mt2t * cy1 + mtt2 * cy2 + t3 * y2;
+  
+  return { x: mx, y: my };
+}
+
+/**
  * Translate screen space pixels to workspace world space
  */
 function getPortWorldCoords(portElement) {
@@ -336,6 +361,42 @@ function renderEdgeDOM(edge) {
       edgesGroup.appendChild(pathEl);
     }
     pathEl.setAttribute('d', calculateBezierPath(start.x, start.y, end.x, end.y));
+
+    // Render/update midpoint text badge
+    const badgeGroupId = `badge-${edge.id}`;
+    let badgeGroupEl = document.getElementById(badgeGroupId);
+    if (!badgeGroupEl) {
+      badgeGroupEl = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      badgeGroupEl.setAttribute('id', badgeGroupId);
+      
+      const rectEl = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      rectEl.setAttribute('class', 'wire-badge-bg');
+      
+      const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      textEl.setAttribute('class', 'wire-badge-text');
+      textEl.textContent = '-';
+      
+      badgeGroupEl.appendChild(rectEl);
+      badgeGroupEl.appendChild(textEl);
+      edgesGroup.appendChild(badgeGroupEl);
+    }
+    
+    const mid = getBezierMidpoint(start.x, start.y, end.x, end.y);
+    const rect = badgeGroupEl.querySelector('rect');
+    const text = badgeGroupEl.querySelector('text');
+    
+    const textVal = text.textContent || '-';
+    const charCount = textVal.length;
+    const badgeWidth = Math.max(36, charCount * 7.5 + 16);
+    const badgeHeight = 20;
+    
+    rect.setAttribute('x', mid.x - badgeWidth / 2);
+    rect.setAttribute('y', mid.y - badgeHeight / 2);
+    rect.setAttribute('width', badgeWidth);
+    rect.setAttribute('height', badgeHeight);
+    
+    text.setAttribute('x', mid.x);
+    text.setAttribute('y', mid.y);
   }
 }
 
@@ -653,6 +714,10 @@ function deleteNode(nodeId) {
     if (edge.sourceNodeId === nodeId || edge.targetNodeId === nodeId) {
       const edgeEl = document.getElementById(edgeId);
       if (edgeEl) edgeEl.remove();
+      
+      const badgeEl = document.getElementById(`badge-${edgeId}`);
+      if (badgeEl) badgeEl.remove();
+      
       edges.delete(edgeId);
     }
   });
@@ -667,6 +732,10 @@ function deleteNode(nodeId) {
 function deleteEdge(edgeId) {
   const edgeEl = document.getElementById(edgeId);
   if (edgeEl) edgeEl.remove();
+  
+  const badgeEl = document.getElementById(`badge-${edgeId}`);
+  if (badgeEl) badgeEl.remove();
+  
   edges.delete(edgeId);
   showToast('Connection removed', 'info');
 }
@@ -856,6 +925,31 @@ function runGraph() {
             displayEl.style.borderColor = 'rgba(255, 255, 255, 0.05)';
             displayEl.style.boxShadow = 'none';
           }, 300);
+        }
+      }
+    });
+
+    // Update connection badges with values flowing through them
+    edges.forEach((edge, edgeId) => {
+      const sourceKey = `${edge.sourceNodeId}:${edge.sourcePortId}`;
+      if (portValues.has(sourceKey)) {
+        const val = portValues.get(sourceKey);
+        const textVal = val.toFixed ? val.toFixed(2).replace(/\.00$/, '') : String(val);
+        
+        const badgeEl = document.getElementById(`badge-${edgeId}`);
+        if (badgeEl) {
+          const text = badgeEl.querySelector('text');
+          const rect = badgeEl.querySelector('rect');
+          if (text && rect) {
+            text.textContent = textVal;
+            
+            const charCount = textVal.length;
+            const badgeWidth = Math.max(36, charCount * 7.5 + 16);
+            
+            const textX = parseFloat(text.getAttribute('x'));
+            rect.setAttribute('x', textX - badgeWidth / 2);
+            rect.setAttribute('width', badgeWidth);
+          }
         }
       }
     });
